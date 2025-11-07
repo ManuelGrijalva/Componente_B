@@ -1,0 +1,498 @@
+openapi: 3.0.3
+info:
+  title: API de Proveedores y Facturas
+  description: API REST para gestionar proveedores y facturas en sistema de logística
+  version: 1.0.0
+  contact:
+    name: Equipo de Desarrollo
+    email: desarrollo@logistica.com
+servers:
+  - url: http://localhost:8082/api
+    description: Servidor de desarrollo
+paths:
+  /proveedores:
+    get:
+      summary: Listar todos los proveedores
+      description: Obtiene una lista paginada de todos los proveedores registrados
+      tags:
+        - Proveedores
+      parameters:
+        - name: page
+          in: query
+          description: Número de página (0-based)
+          required: false
+          schema:
+            type: integer
+            default: 0
+            minimum: 0
+        - name: size
+          in: query
+          description: Tamaño de página
+          required: false
+          schema:
+            type: integer
+            default: 10
+            minimum: 1
+            maximum: 100
+      responses:
+        '200':
+          description: Lista de proveedores obtenida exitosamente
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  content:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ProveedorResponseDTO'
+                  totalElements:
+                    type: integer
+                    example: 20
+                  totalPages:
+                    type: integer
+                    example: 2
+        '400':
+          description: Parámetros de consulta inválidos
+    post:
+      summary: Crear nuevo proveedor
+      description: Registra un nuevo proveedor en el sistema
+      tags:
+        - Proveedores
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProveedorCreateDTO'
+            example:
+              nombre: "Distribuidora Guatemala S.A."
+              ruc: "12345678901"
+              email: "contacto@distribuidora.com"
+              telefono: "+502-2345-6789"
+              direccion: "Zona 12, Ciudad de Guatemala"
+      responses:
+        '201':
+          description: Proveedor creado exitosamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProveedorResponseDTO'
+        '400':
+          description: Datos de entrada inválidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Proveedor ya existe con el RUC o email proporcionado
+
+  /proveedores/{id}:
+    get:
+      summary: Obtener proveedor por ID
+      description: Obtiene los detalles de un proveedor específico
+      tags:
+        - Proveedores
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID único del proveedor
+          schema:
+            type: integer
+            format: int64
+            example: 1
+      responses:
+        '200':
+          description: Proveedor encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProveedorResponseDTO'
+        '404':
+          description: Proveedor no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /facturas:
+    get:
+      summary: Listar todas las facturas
+      description: Obtiene una lista paginada de todas las facturas
+      tags:
+        - Facturas
+      parameters:
+        - name: page
+          in: query
+          description: Número de página (0-based)
+          required: false
+          schema:
+            type: integer
+            default: 0
+        - name: size
+          in: query
+          description: Tamaño de página
+          required: false
+          schema:
+            type: integer
+            default: 10
+        - name: proveedorId
+          in: query
+          description: Filtrar por ID de proveedor
+          required: false
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Lista de facturas obtenida exitosamente
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  content:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/FacturaResponseDTO'
+                  totalElements:
+                    type: integer
+                  totalPages:
+                    type: integer
+    post:
+      summary: Crear nueva factura
+      description: Registra una nueva factura en el sistema
+      tags:
+        - Facturas
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FacturaCreateDTO'
+      responses:
+        '201':
+          description: Factura creada exitosamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FacturaResponseDTO'
+        '400':
+          description: Datos de entrada inválidos o proveedor inactivo
+        '404':
+          description: Proveedor no encontrado
+        '409':
+          description: Número de factura ya existe
+
+  /facturas/{id}:
+    get:
+      summary: Obtener factura por ID
+      description: Obtiene los detalles de una factura específica
+      tags:
+        - Facturas
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID único de la factura
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Factura encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FacturaResponseDTO'
+        '404':
+          description: Factura no encontrada
+
+  /facturas/estadisticas:
+    get:
+      summary: Obtener estadísticas de facturas
+      description: Obtiene estadísticas generales de facturas para integración con otros componentes
+      tags:
+        - Estadísticas
+      responses:
+        '200':
+          description: Estadísticas obtenidas exitosamente
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  totalFacturas:
+                    type: integer
+                    example: 85
+                  totalMontoFacturado:
+                    type: number
+                    format: double
+                    example: 45000.75
+                  facturasPendientes:
+                    type: integer
+                    example: 8
+
+  /integracion/pedidos-stats:
+    get:
+      summary: Obtener estadísticas de pedidos desde Componente A
+      description: Endpoint de integración que consulta estadísticas del Componente A
+      tags:
+        - Integración
+      responses:
+        '200':
+          description: Estadísticas obtenidas exitosamente
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  componenteA:
+                    type: object
+                    properties:
+                      totalPedidos:
+                        type: integer
+                      totalMontoVentas:
+                        type: number
+                        format: double
+                  timestamp:
+                    type: string
+                    format: date-time
+
+components:
+  schemas:
+    ProveedorCreateDTO:
+      type: object
+      required:
+        - nombre
+        - ruc
+        - email
+      properties:
+        nombre:
+          type: string
+          minLength: 2
+          maxLength: 100
+          example: "Distribuidora Guatemala S.A."
+          description: "Nombre completo del proveedor"
+        ruc:
+          type: string
+          minLength: 8
+          maxLength: 15
+          example: "12345678901"
+          description: "Registro Único de Contribuyente"
+        email:
+          type: string
+          format: email
+          maxLength: 150
+          example: "contacto@distribuidora.com"
+          description: "Dirección de correo electrónico válida"
+        telefono:
+          type: string
+          maxLength: 20
+          example: "+502-2345-6789"
+          description: "Número de teléfono de contacto"
+        direccion:
+          type: string
+          maxLength: 255
+          example: "Zona 12, Ciudad de Guatemala"
+          description: "Dirección física del proveedor"
+
+    ProveedorResponseDTO:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1
+        nombre:
+          type: string
+          example: "Distribuidora Guatemala S.A."
+        ruc:
+          type: string
+          example: "12345678901"
+        email:
+          type: string
+          format: email
+          example: "contacto@distribuidora.com"
+        telefono:
+          type: string
+          example: "+502-2345-6789"
+        direccion:
+          type: string
+          example: "Zona 12, Ciudad de Guatemala"
+        fechaCreacion:
+          type: string
+          format: date-time
+          example: "2023-11-05T10:30:00Z"
+        activo:
+          type: boolean
+          example: true
+
+    FacturaCreateDTO:
+      type: object
+      required:
+        - proveedorId
+        - descripcion
+        - monto
+      properties:
+        proveedorId:
+          type: integer
+          format: int64
+          example: 1
+          description: "ID del proveedor que emite la factura"
+        descripcion:
+          type: string
+          minLength: 5
+          maxLength: 500
+          example: "Factura por servicios de logística"
+          description: "Descripción detallada de la factura"
+        monto:
+          type: number
+          format: double
+          minimum: 0.01
+          example: 2500.50
+          description: "Monto total de la factura"
+        numeroFactura:
+          type: string
+          maxLength: 50
+          example: "FAC-001-2023"
+          description: "Número único de factura (opcional, se genera automáticamente si no se proporciona)"
+
+    FacturaResponseDTO:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1
+        proveedorId:
+          type: integer
+          format: int64
+          example: 1
+        proveedor:
+          $ref: '#/components/schemas/ProveedorResponseDTO'
+        descripcion:
+          type: string
+          example: "Factura por servicios de logística"
+        monto:
+          type: number
+          format: double
+          example: 2500.50
+        numeroFactura:
+          type: string
+          example: "FAC-001-2023"
+        estado:
+          type: string
+          enum: [PENDIENTE, PAGADA, VENCIDA, CANCELADA]
+          example: "PENDIENTE"
+        fechaCreacion:
+          type: string
+          format: date-time
+          example: "2023-11-05T10:30:00Z"
+        fechaVencimiento:
+          type: string
+          format: date
+          example: "2023-12-05"
+        codigoUnico:
+          type: string
+          example: "FAC-20231105103000-XYZ789"
+
+    ErrorResponse:
+      type: object
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+          example: "2023-11-05T10:30:00Z"
+        status:
+          type: integer
+          example: 400
+        error:
+          type: string
+          example: "Bad Request"
+        message:
+          type: string
+          example: "Datos de entrada inválidos"
+        path:
+          type: string
+          example: "/api/proveedores"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClienteCreateDTO'
+      responses:
+        '201':
+          description: Cliente creado exitosamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClienteResponseDTO'
+        '400':
+          description: Datos de entrada inválidos
+        '409':
+          description: Cliente ya existe con el email proporcionado
+  /api/pedidos:
+    post:
+      summary: Crear nuevo pedido
+      description: Crea un nuevo pedido en el sistema
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PedidoCreateDTO'
+      responses:
+        '201':
+          description: Pedido creado exitosamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PedidoResponseDTO'
+        '400':
+          description: Datos de entrada inválidos o cliente inactivo
+        '404':
+          description: Cliente no encontrado
+        '409':
+          description: Número de pedido ya existe
+components:
+  schemas:
+    ClienteCreateDTO:
+      type: object
+      properties:
+        nombre:
+          type: string
+        email:
+          type: string
+          format: email
+    ClienteResponseDTO:
+      type: object
+      properties:
+        id:
+          type: integer
+        nombre:
+          type: string
+        email:
+          type: string
+          format: email
+    PedidoCreateDTO:
+      type: object
+      properties:
+        clienteId:
+          type: integer
+        monto:
+          type: number
+          format: double
+    PedidoResponseDTO:
+      type: object
+      properties:
+        id:
+          type: integer
+        clienteId:
+          type: integer
+        monto:
+          type: number
+          format: double
+
