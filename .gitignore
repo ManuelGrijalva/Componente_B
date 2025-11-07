@@ -39,17 +39,27 @@ target/
 .DS_Store
 Thumbs.db
 
-# Archivos de ayuda/automatización (no relevantes para funcionamiento)
-GUIA-EJECUCION-COMPONENTE-B.md
-GUÍA-PRUEBAS.md
-setup-*.ps1
-test-*.ps1
-deploy-*.ps1
-ejecutar-*.bat
-ejecutar-*.ps1
-INICIAR-*.bat
-test-integracion-*.ps1
+# ============================================
+# ARCHIVOS NO RELEVANTES PARA EL COMPONENTE
+# ============================================
 
-# Archivos temporales
+# Scripts de desarrollo y automatización
+*.ps1
+*.bat
+upload-*
+setup-*
+test-*
+deploy-*
+ejecutar-*
+INICIAR-*
+
+# Documentación de desarrollo interno
+GUIA-*.md
+GUÍA-*.md
+
+# Configuraciones específicas de despliegue
+railway.json
+
+# Archivos temporales y de ayuda
 *.tmp
 *.temp
